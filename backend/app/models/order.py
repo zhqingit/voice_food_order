@@ -4,7 +4,7 @@ import uuid
 from decimal import Decimal
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +35,10 @@ class Order(Base):
     customer_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     # Caller's number (E.164) for phone orders, so the store can call back.
     customer_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Phone orders: whether the caller agreed, when asked on the call, to texts
+    # about this order (None = not asked). Texts go out only when True.
+    sms_consent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    sms_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
     notes: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     # "pickup" | "delivery" | None (not yet chosen)
     fulfillment_type: Mapped[str | None] = mapped_column(String(16), nullable=True)

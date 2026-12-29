@@ -257,11 +257,35 @@ _TRANSFER_TO_STAFF_TOOL = {
 }
 
 
+_ASK_SMS_CONSENT_TOOL = {
+    "name": "ask_sms_consent",
+    "description": (
+        "Phone calls only, after checkout succeeded. Returns `say`: the question asking the caller whether we may "
+        "text them about this order. Say it word for word, then stop and wait for their answer."
+    ),
+    "parameters": {"type": "object", "properties": {}},
+}
+
+_SET_SMS_CONSENT_TOOL = {
+    "name": "set_sms_consent",
+    "description": (
+        "Phone calls only. Record the caller's answer to ask_sms_consent: agreed=true only if they clearly said "
+        "yes, otherwise false. Returns `say`: say it, then thank them for calling."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {"agreed": {"type": "boolean", "description": "True only if the caller clearly said yes."}},
+        "required": ["agreed"],
+    },
+}
+
+
 def build_voice_tools_schema(*, phone: bool = False, can_transfer: bool = False) -> list[dict]:
     """The app's tools, plus the phone-only ones for calls."""
     declarations = list(GEMINI_VOICE_TOOLS_SCHEMA[0]["function_declarations"])
     if phone:
         declarations.append(_SET_CALLBACK_NUMBER_TOOL)
+        declarations += [_ASK_SMS_CONSENT_TOOL, _SET_SMS_CONSENT_TOOL]
         if can_transfer:
             declarations.append(_TRANSFER_TO_STAFF_TOOL)
     return [{"function_declarations": declarations}]
@@ -595,6 +619,34 @@ def create_voice_tool_handlers(
 
         return await _run_shielded("set_callback_number", params, _work)
 
+    async def ask_sms_consent(params: Any):
+        if monitor is not None:
+            monitor.record_tool_call("ask_sms_consent", {})
+
+        async def _work() -> dict:
+            result = await asyncio.to_thread(router.ask_sms_consent)
+            if monitor is not None:
+                monitor.record_tool_result("ask_sms_consent", result)
+            return result
+
+        return await _run_shielded("ask_sms_consent", params, _work)
+
+    async def set_sms_consent(params: Any):
+        args = _extract_args(params)
+        if monitor is not None:
+            monitor.record_tool_call("set_sms_consent", args)
+
+        async def _work() -> dict:
+            agreed = args.get("agreed")
+            if isinstance(agreed, str):
+                agreed = agreed.strip().lower() in ("true", "yes", "1")
+            result = await asyncio.to_thread(router.set_sms_consent, agreed=bool(agreed))
+            if monitor is not None:
+                monitor.record_tool_result("set_sms_consent", result)
+            return result
+
+        return await _run_shielded("set_sms_consent", params, _work)
+
     async def transfer_to_staff(params: Any):
         if monitor is not None:
             monitor.record_tool_call("transfer_to_staff", {})
@@ -609,6 +661,8 @@ def create_voice_tool_handlers(
 
     return {
         "set_callback_number": set_callback_number,
+        "ask_sms_consent": ask_sms_consent,
+        "set_sms_consent": set_sms_consent,
         "transfer_to_staff": transfer_to_staff,
         "add_item": add_item,
         "update_item": update_item,

@@ -74,6 +74,9 @@ class VoiceToolContext:
     customer_reply: str = ""
     # Loaded on first use (see VoiceToolRouter._promotions).
     session_promotions: SessionPromotions | None = None
+    # Phone calls: ask_sms_consent asked the texting question; set_sms_consent
+    # only records a yes if the caller's own words after it clearly agree.
+    sms_consent_asked: bool = False
 
     def mark_bot_started_speaking(self) -> None:
         self.bot_speaking = True
@@ -114,6 +117,16 @@ _NOT_APPROVAL_RE = re.compile(
 )
 _APPROVAL_ZH = ("是的", "好的", "可以", "确认", "下单", "没问题")
 _NOT_APPROVAL_ZH = ("不", "别", "等", "吗", "什么", "还要", "再加", "取消", "？")
+
+
+# Asked word for word after a phone order is placed. Carriers (A2P 10DLC) need
+# a verbal opt-in to say what is sent, how often, the rates, HELP, STOP and
+# where the terms are, and to get a clear yes.
+SMS_CONSENT_QUESTION = (
+    "Can we text this number with updates about this order? It's usually 1 to 5 texts. "
+    "Message and data rates may apply. Reply HELP for help or STOP to opt out. "
+    "Our terms and privacy policy are at rest-oai.com. Is that okay?"
+)
 
 
 def is_explicit_order_approval(reply: str) -> bool:
@@ -948,6 +961,54 @@ class VoiceToolRouter:
                 "read_back": _spell_phone(number),
                 "order": self._build_summary(db, order),
             }
+
+    def ask_sms_consent(self) -> dict[str, Any]:
+        """Phone calls, after checkout: the texting question the bot must ask word for word."""
+        with self._context.db_factory() as db:
+            order = self._get_order(db)
+            if order is None or order.status == "draft":
+                return {"ok": False, "message": "Ask about texts only after the order is placed."}
+            if not order.customer_phone:
+                return {"ok": False, "message": "There is no number on this order to text. Skip this step."}
+        ctx = self._context
+        ctx.sms_consent_asked = True
+        ctx.customer_reply = ""  # the answer must come after the question
+        return {
+            "ok": True,
+            "message": "Say `say` word for word, then stop and wait for the answer. Then call set_sms_consent.",
+            "say": SMS_CONSENT_QUESTION,
+        }
+
+    def set_sms_consent(self, *, agreed: bool) -> dict[str, Any]:
+        """Phone calls: record the caller's answer to ask_sms_consent on the order."""
+        ctx = self._context
+        if not ctx.sms_consent_asked:
+            return {"ok": False, "message": "Call ask_sms_consent and ask the question first."}
+        # A yes counts only if the caller clearly said so after the question.
+        consent = bool(agreed) and is_explicit_order_approval(ctx.customer_reply)
+        if agreed and not consent and not ctx.customer_reply:
+            return {"ok": False, "message": "The caller hasn't answered yet. Wait for their answer, then call again."}
+        with self._context.db_factory() as db:
+            order = self._get_order(db, for_update=True)
+            if order is None or order.status == "draft":
+                return {"ok": False, "message": "No placed order to record this on."}
+            order.sms_consent = consent
+            order.sms_consent_at = utcnow_naive()
+            db.commit()
+        ctx.sms_consent_asked = False
+        if consent:
+            return {"ok": True, "message": "Saved: they agreed to texts.", "say": "Great, we'll text you about this order."}
+        if agreed:
+            return {
+                "ok": True,
+                "message": "Their answer wasn't a clear yes, so no texts will be sent. Don't ask again.",
+                "say": "No problem, we won't text you. The restaurant will call if anything changes.",
+            }
+        return {
+            "ok": True,
+            "message": "Saved: no texts.",
+            "say": "No problem, we won't text you. The restaurant will call if anything changes.",
+        }
 
     def transfer_to_staff(self) -> dict[str, Any]:
         """Phone calls: hand the caller to the restaurant's staff after the bot's next line."""

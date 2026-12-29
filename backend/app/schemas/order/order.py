@@ -56,6 +56,8 @@ class OrderOut(BaseModel):
     total: Decimal
     customer_name: str | None = None
     customer_phone: str | None = None
+    # Phone orders: the caller agreed to texts about this order (None = not asked).
+    sms_consent: bool | None = None
     user_email: str | None = None
     notes: str | None
     fulfillment_type: str | None = None

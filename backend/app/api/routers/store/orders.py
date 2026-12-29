@@ -68,6 +68,7 @@ def _order_out(order: Order, db: Session, net_paid: Decimal | None = None) -> Or
         total=order.total,
         customer_name=order.customer_name,
         customer_phone=order.customer_phone,
+        sms_consent=order.sms_consent,
         user_email=user_email,
         notes=order.notes,
         fulfillment_type=order.fulfillment_type,
