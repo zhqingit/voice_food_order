@@ -280,6 +280,7 @@ def get_customer_notice(
         phone=notice.phone,
         pending=notice.pending,
         last_notified_at=notice.last_notified_at,
+        sms_consent=order.sms_consent,
     )
 
 
@@ -290,10 +291,17 @@ def mark_customer_notified(
     current_store: Store = Depends(get_current_store_web),
     db: Session = Depends(get_db),
 ) -> CustomerNoticeOut:
-    """Staff told the customer. Texting isn't available until SMS registration is approved."""
-    if payload.method == "sms":
-        raise AppError(status_code=409, code="sms_not_available", detail="Text messages aren't available yet")
+    """Staff told the customer. Texting needs the customer's consent, and isn't
+    available until SMS registration is approved."""
     order = _get_store_order(db, current_store, order_id, lock=True)
+    if payload.method == "sms":
+        if order.sms_consent is not True:
+            raise AppError(
+                status_code=409,
+                code="sms_not_consented",
+                detail="The customer didn't agree to text messages for this order. Call them instead.",
+            )
+        raise AppError(status_code=409, code="sms_not_available", detail="Text messages aren't available yet")
     order_payments.mark_customer_notified(db, order, method=payload.method)
     db.commit()
     return get_customer_notice(order_id, current_store, db)

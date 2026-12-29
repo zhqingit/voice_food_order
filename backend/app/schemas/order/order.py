@@ -145,6 +145,9 @@ class CustomerNoticeOut(BaseModel):
     last_notified_at: datetime | None = None
     # Texting needs the A2P 10DLC registration; until then staff call.
     sms_available: bool = False
+    # Whether the customer agreed to texts about this order (asked on the phone
+    # call; None = never asked, e.g. app orders). No text without True.
+    sms_consent: bool | None = None
 
 
 class CustomerNotifiedCreate(BaseModel):

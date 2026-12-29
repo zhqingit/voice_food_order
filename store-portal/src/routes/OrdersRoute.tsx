@@ -718,6 +718,19 @@ export function OrdersRoute(): React.JSX.Element {
               </div>
             )}
 
+            {selectedOrder.channel === 'phone' && (
+              <div className="form-group" style={{ marginTop: 12 }}>
+                <span className="meta-label">{t('orders.smsConsent')}</span>
+                {selectedOrder.sms_consent === true ? (
+                  <span style={{ color: '#16a34a', fontWeight: 600 }}>✅ {t('orders.smsConsentYes')}</span>
+                ) : (
+                  <span style={{ color: '#dc2626', fontWeight: 600 }}>
+                    ⛔ {selectedOrder.sms_consent === false ? t('orders.smsConsentNo') : t('orders.smsConsentNotAsked')}
+                  </span>
+                )}
+              </div>
+            )}
+
             {selectedOrder.fulfillment_type && (
               <div className="form-group" style={{ marginTop: 12 }}>
                 <span className="meta-label">{t('orders.fulfillment')}</span>

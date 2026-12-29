@@ -234,15 +234,34 @@ def test_notice_for_the_customer_lists_changes_until_they_are_told(store_client,
     store_client.post(f"/store/orders/{world['order']}/items", json={"menu_item_id": str(world["rice"])}, headers=world["store"])
 
     notice = store_client.get(url, headers=world["store"]).json()
-    assert notice["pending"] is True and notice["sms_available"] is False
+    assert notice["pending"] is True and notice["sms_available"] is False and notice["sms_consent"] is None
     assert notice["message"] == (
         "Hot Wok: your order #ABC12 was updated: added 1 × Fried Rice. New total $22.00. "
         "Balance due: $11.00, payable in the VoxEats app or at pickup. Questions? Call +14805550000."
     )
     sms = store_client.post(url, json={"method": "sms"}, headers=world["store"])
-    assert sms.status_code == 409 and sms.json()["code"] == "sms_not_available"
+    assert sms.status_code == 409 and sms.json()["code"] == "sms_not_consented"  # never agreed to texts
 
     r = store_client.post(url, json={"method": "call"}, headers=world["store"])
 
     assert r.status_code == 200 and r.json()["pending"] is False
     assert "customer_notified" in _events(store_client, world)
+
+
+def test_texting_needs_the_customers_consent(store_client, session_factory, world):
+    url = f"/store/orders/{world['order']}/customer-notice"
+    with session_factory() as db:
+        db.get(Order, world["order"]).sms_consent = False
+        db.commit()
+
+    declined = store_client.post(url, json={"method": "sms"}, headers=world["store"])
+    assert declined.status_code == 409 and declined.json()["code"] == "sms_not_consented"
+    assert store_client.get(f"/store/orders/{world['order']}", headers=world["store"]).json()["sms_consent"] is False
+
+    with session_factory() as db:
+        db.get(Order, world["order"]).sms_consent = True
+        db.commit()
+
+    agreed = store_client.post(url, json={"method": "sms"}, headers=world["store"])
+    assert agreed.status_code == 409 and agreed.json()["code"] == "sms_not_available"  # until 10DLC is approved
+    assert store_client.get(url, headers=world["store"]).json()["sms_consent"] is True

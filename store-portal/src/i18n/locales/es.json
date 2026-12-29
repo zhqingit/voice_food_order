@@ -298,7 +298,12 @@
       "ready": "Listo",
       "completed": "Completado",
       "cancelled": "Cancelado"
-    }
+    },
+    "smsConsent": "Mensajes de texto",
+    "smsConsentYes": "El cliente aceptó recibir mensajes sobre este pedido.",
+    "smsConsentNo": "El cliente rechazó los mensajes. No le envíe textos; llame si algo cambia.",
+    "smsConsentNotAsked": "El cliente no aceptó recibir mensajes. No le envíe textos; llame si algo cambia.",
+    "smsNoConsentShort": "Sin mensajes: el cliente no aceptó recibir textos sobre este pedido. Llámelo."
   },
   "profile": {
     "title": "Perfil y Configuración",

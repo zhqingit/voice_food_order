@@ -298,7 +298,12 @@
       "ready": "Ready",
       "completed": "Completed",
       "cancelled": "Cancelled"
-    }
+    },
+    "smsConsent": "Text messages",
+    "smsConsentYes": "The customer agreed to texts about this order.",
+    "smsConsentNo": "The customer declined texts. Don't text them; call if anything changes.",
+    "smsConsentNotAsked": "The customer hasn't agreed to texts. Don't text them; call if anything changes.",
+    "smsNoConsentShort": "No texts: the customer didn't agree to text messages for this order. Call them instead."
   },
   "profile": {
     "title": "Profile & Settings",

@@ -298,7 +298,12 @@
       "ready": "可取餐",
       "completed": "已完成",
       "cancelled": "已取消"
-    }
+    },
+    "smsConsent": "短信通知",
+    "smsConsentYes": "顾客同意接收这个订单的短信。",
+    "smsConsentNo": "顾客不同意接收短信。不能给这位顾客发短信，有事请打电话。",
+    "smsConsentNotAsked": "顾客没有同意接收短信，不能发短信，有事请打电话。",
+    "smsNoConsentShort": "不能发短信：顾客没有同意接收这个订单的短信，请打电话通知。"
   },
   "profile": {
     "title": "店铺资料与设置",

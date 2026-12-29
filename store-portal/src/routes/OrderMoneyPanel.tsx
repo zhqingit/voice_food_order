@@ -238,10 +238,18 @@ export function CustomerNoticeSection({ order, version, onChanged }: Props): Rea
         <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void handleMarkCalled()}>
           {t('orders.markNotified')}
         </button>
-        <button className="btn btn-secondary btn-sm" disabled title={t('orders.smsNotAvailable')}>
+        <button
+          className="btn btn-secondary btn-sm"
+          disabled
+          title={notice.sms_consent === true ? t('orders.smsNotAvailable') : t('orders.smsNoConsentShort')}
+        >
           {t('orders.sendText')}
         </button>
       </div>
+      {/* Phone orders only: app customers are told in the app, not by text. */}
+      {order.channel === 'phone' && notice.sms_consent !== true && (
+        <p style={{ margin: '8px 0 0', fontSize: 12, color: '#dc2626' }}>⛔ {t('orders.smsNoConsentShort')}</p>
+      )}
     </div>
   )
 }

@@ -24,6 +24,9 @@ export type OrderOut = {
   customer_name: string | null
   // Phone orders: the caller's number (E.164) for call-backs.
   customer_phone: string | null
+  // Phone orders: the caller agreed on the call to texts about this order
+  // (null = never asked). No text without true.
+  sms_consent: boolean | null
   user_email: string | null
   notes: string | null
   fulfillment_type: string | null
@@ -150,6 +153,7 @@ export type CustomerNoticeOut = {
   pending: boolean
   last_notified_at: string | null
   sms_available: boolean
+  sms_consent: boolean | null
 }
 
 export async function getCustomerNotice(orderId: UUID): Promise<CustomerNoticeOut> {
